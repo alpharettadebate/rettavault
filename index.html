@@ -272,7 +272,9 @@ $('export').onclick=()=>{
  $('st').textContent=`Exported ${CARDS.size} cards.`;
 };
 (async()=>{db=await openDB();await loadAll();fillYears();render();await syncRemoteCards()})();
- <footer style="text-align:center; padding:24px; color:#888; font-size:13px;">
+</script>
+<footer style="text-align:center; padding:24px; color:#888; font-size:13px;">
   RettaVault · Made by Sahibjot
 </footer>
-</script></body></html>
+</body>
+</html>
