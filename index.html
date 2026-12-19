@@ -273,7 +273,18 @@ $('export').onclick=()=>{
  a.href=url;a.download='rettavault-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
  $('st').textContent=`Exported ${CARDS.size} cards.`;
 };
-(async()=>{db=await openDB();await loadAll();fillYears();render();await syncRemoteCards()})();
+(async()=>{
+  db=await openDB();
+  await loadAll();
+  fillYears();
+  render();
+
+  if(CARDS.size===0){
+    await syncRemoteCards();
+  }else{
+    $('st').textContent=`Loaded ${CARDS.size.toLocaleString()} saved cards. Click Sync now for updates.`;
+  }
+})();
 </script>
 <footer style="text-align:center; padding:24px; color:#888; font-size:13px;">
   RettaVault · Made by Sahibjot
