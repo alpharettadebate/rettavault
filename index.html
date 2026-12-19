@@ -278,12 +278,7 @@ $('export').onclick=()=>{
   await loadAll();
   fillYears();
   render();
-
-  if(CARDS.size===0){
-    await syncRemoteCards();
-  }else{
-    $('st').textContent=`Loaded ${CARDS.size.toLocaleString()} saved cards. Click Sync now for updates.`;
-  }
+  $('st').textContent=`Loaded ${CARDS.size.toLocaleString()} saved cards. Click Sync now for updates.`;
 })();
 </script>
 <footer style="text-align:center; padding:24px; color:#888; font-size:13px;">
