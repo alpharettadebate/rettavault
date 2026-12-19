@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<link rel="icon" type="image/png" href="rettavault-open-book-no-text.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RettaVault | Alpharetta Debate Library</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#f7f6f2;--sf:#fff;--tx:#1c1c1a;--mt:#6b6a63;--bd:#e2e0d8;--ac:#1f4fd8;--hl:#fff176;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--sf:#222220;--tx:#ecebe5;--mt:#9a988e;--bd:#383733;--ac:#7c9bff;--hl:#7a6d00;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--sf:#222220;--tx:#ecebe5;--mt:#9a988e;--bd:#383733;--ac:#7c9bff;--hl:#7a6d00;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+h1{font:700 22px Georgia,serif;margin:0 0 2px}.sub{color:var(--mt);margin:0 0 16px;font-size:13px}
+#drop{border:2px dashed var(--bd);border-radius:12px;padding:20px;text-align:center;color:var(--mt);background:var(--sf);cursor:pointer;margin:0 0 12px;transition:.15s}
+#drop.on{border-color:var(--ac);color:var(--ac)}
+#st{font-size:13px;color:var(--mt);margin-bottom:12px;min-height:18px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+input[type=search],select{padding:11px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);font:inherit}
+input[type=search]{flex:1;min-width:200px}
+button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:7px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--ac);color:var(--ac)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin:12px 0}
+.tag{font-weight:700;font-size:16px;margin:0 0 4px}.cite{font-size:13px;margin-bottom:8px}
+.meta{font-size:12px;color:var(--mt);margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.body{font-size:13px;color:var(--mt)}.body p{margin:0 0 8px}
+.body u{color:var(--tx);text-decoration:underline}.body mark{background:var(--mk,#ff0);color:#000}
+.body .rd{color:var(--tx)}
+.q{background:var(--hl);color:inherit;padding:0 1px}
+.fold .body{max-height:110px;overflow:hidden;position:relative}
+.badge{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:0 8px}
+.empty{text-align:center;color:var(--mt);padding:40px 0}
+#lay{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}
+#side{position:sticky;top:8px;max-height:calc(100vh - 24px);overflow:auto;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+.it{padding:9px 12px;border-bottom:1px solid var(--bd);cursor:pointer}
+.it:hover{background:var(--bg)}.it.on{background:var(--bg);box-shadow:inset 3px 0 var(--ac)}
+.it b{display:block;font-size:13px;line-height:1.3}.it span{font-size:12px;color:var(--mt)}
+#res .card{margin:0}#res .body{font-size:15px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:var(--sf);padding:0 0 10px;margin-bottom:6px;z-index:2}
+.top .sp{flex:1;text-align:right;color:var(--mt);font-size:12px}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}.pri:hover{color:#fff;opacity:.9}
+.sw{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mt)}
+.sw i{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;display:inline-block}.sw i.on{border-color:var(--tx)}
+@media(max-width:760px){#lay{grid-template-columns:1fr}#side{position:static;max-height:34vh}.head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.stats{grid-template-columns:repeat(2,1fr)}}
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.head h1{font:750 28px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:-.8px}.muted{color:var(--mt);font-weight:500}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.7px;color:var(--ac);margin-bottom:7px}.head-actions{display:flex;gap:8px;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.stat{border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:12px 14px}.stat strong{display:block;font-size:22px;line-height:1.2}.stat span{font-size:12px;color:var(--mt)}.notice{font-size:12px;color:var(--mt);background:var(--sf);border:1px solid var(--bd);border-left:3px solid var(--ac);border-radius:8px;padding:10px 12px;margin:0 0 14px}.notice b{color:var(--tx)}
+.body .x{font-size:.78em}.body b{color:var(--tx)}
+</style></head><body><div class="w">
+<header class="head">
+<div><div class="eyebrow">ALPHARETTA DEBATE TEAM</div><h1>RettaVault <span class="muted">/ Evidence Library</span></h1><p class="sub">The team's research, organized and searchable.</p></div>
+<div class="head-actions"><button id="syncNow" class="pri">Sync now</button><button id="export">Export library</button></div>
+</header>
+<div class="stats"><div class="stat"><strong id="statCards">0</strong><span>Cards</span></div><div class="stat"><strong id="statFiles">0</strong><span>Source files</span></div><div class="stat"><strong id="statFolders">0</strong><span>Argument folders</span></div><div class="stat"><strong id="statYears">0</strong><span>Years covered</span></div></div>
+<div class="notice"><b>Live team library:</b> cards are loaded from the Alpharetta Debate team index. New cards appear after the Gmail importer updates the shared index. Use Sync now to refresh.</div>
+<div id="st">Connecting to the team library…</div>
+<div class="bar">
+<input type="search" id="q" name="rettavault-search" placeholder="Search tags, authors, citations, arguments, or card text…" autocomplete="off" autocapitalize="off" spellcheck="false">
+<select id="folder"><option value="">All argument folders</option></select>
+<select id="yr"><option value="">All years</option></select>
+<select id="sort"><option value="rel">Best match</option><option value="seen">Most shared</option><option value="new">Newest year</option></select>
+<span class="sw" id="sw">Highlight <i data-c="#ffff00" style="background:#ffff00" title="Yellow"></i><i data-c="#00ffff" style="background:#00ffff" title="Cyan"></i><i data-c="#00ff00" style="background:#00ff00" title="Green"></i></span><button id="noy">No year</button><button id="semanticBtn" title="Runs a free AI model in this browser">Enable semantic search</button><button id="clr" hidden>Clear library</button></div>
+<div id="n" class="sub"></div><div id="lay"><div id="side"></div><div id="res"></div></div></div>
+<script>
+let CARDS=new Map(),db=null;
+// Published CSV for the Cards tab in the team's Google Sheet.
+const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vSbQhm7PMODuy0po4LgXmFVJ8TJTZ1KdjUv3bnbY2mYHy7F4E3A-AzOfytPG2qE06LKFZrBK7IUy2nM/pub?gid=378863216&single=true&output=csv';
+
+function parseCSV(text){
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(ch==='"'){
+   if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted;
+  }else if(ch===','&&!quoted){row.push(cell);cell=''}
+  else if((ch==='\n'||ch==='\r')&&!quoted){
+   if(ch==='\r'&&text[i+1]==='\n')i++;
+   row.push(cell);cell='';if(row.some(v=>v!==''))rows.push(row);row=[];
+  }else cell+=ch;
+ }
+ if(cell!==''||row.length){row.push(cell);if(row.some(v=>v!==''))rows.push(row)}
+ return rows;
+}
+
+async function syncRemoteCards(){
+ const b=$('syncNow'),old=b?b.textContent:'';
+ if(b){b.disabled=true;b.textContent='Syncing…'}
+ $('st').textContent='Loading cards from the team index…';
+ try{
+  const response=await fetch(CSV_URL,{cache:'no-store'});
+  if(!response.ok)throw new Error('Google Sheets returned HTTP '+response.status);
+  const rows=parseCSV(await response.text());
+  if(rows.length<2)throw new Error('The published Cards tab appears empty or has no card rows.');
+  const remote=new Map();
+  for(let i=1;i<rows.length;i++){
+   const cells=rows[i];
+   if(!cells.length)continue;
+   const raw=cells.slice(1).join('');
+   if(!raw)continue;
+   try{
+    const c=JSON.parse(raw);
+    if(!c||!c.id||!c.tag||!c.cite)continue;
+    c.files=Array.isArray(c.files)?c.files:[];
+    c.seen=Number(c.seen)||1;
+    c.ctx=c.ctx||'';c.plain=c.plain||'';c.year=c.year||getYear(c.cite,c.plain);
+    c.citeHTML=c.citeHTML||esc(c.cite);c.bodyHTML=c.bodyHTML||'<p>'+esc(c.plain)+'</p>';
+    remote.set(String(c.id),c);
+   }catch(parseErr){console.warn('Skipping unreadable card row',i+1,parseErr)}
+  }
+  if(!remote.size)throw new Error('No valid cards were found. Check that the published tab is the Cards tab and contains the card JSON columns.');
+  CARDS=remote;
+  if(db){try{const tx=db.transaction('c','readwrite'),store=tx.objectStore('c');store.clear();for(const c of CARDS.values())store.put(c)}catch(cacheErr){console.warn('Could not refresh local cache',cacheErr)}}
+  fillYears();render();
+  $('st').textContent=`Connected · ${CARDS.size.toLocaleString()} cards loaded from the team library.`;
+ }catch(err){
+  console.error(err);
+  $('st').textContent='Could not load the live team library: '+err.message+(CARDS.size?` Showing ${CARDS.size} cached cards for now.`:'');
+  fillYears();render();
+ }finally{if(b){b.disabled=false;b.textContent=old||'Sync now'}}
+}
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h.toString(36)};
+
+// ---- storage (IndexedDB, falls back to memory) ----
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open('cards',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function loadAll(){if(!db)return;await new Promise(r=>{try{const q=db.transaction('c').objectStore('c').getAll();q.onsuccess=()=>{const ch=[];q.result.forEach(c=>{const y=getYear(c.cite,c.plain);if(y!==c.year){c.year=y;ch.push(c)}CARDS.set(c.id,c)});save(ch);r()};q.onerror=r}catch(e){r()}})}
+function save(list){if(!db)return;try{const s=db.transaction('c','readwrite').objectStore('c');list.forEach(c=>s.put(c))}catch(e){}}
+
+// ---- docx parser ----
+let STY={};
+function loadStyles(x){STY={};const raw={};if(!x)return;const d=new DOMParser().parseFromString(x,'application/xml');
+ for(const st of d.getElementsByTagName('w:style')){if(st.getAttribute('w:type')!=='character')continue;
+  const r=st.getElementsByTagName('w:rPr')[0],o={};
+  if(r)for(const e of r.children){const n=e.nodeName,v=e.getAttribute('w:val')||'';
+   if(n==='w:b')o.b=v!=='0'?1:0;else if(n==='w:i')o.it=v!=='0'?1:0;else if(n==='w:u')o.u=v!=='none'?1:0;else if(n==='w:sz')o.z=+v;else if(n==='w:spacing')o.sp=+v;else if(n==='w:bdr')o.em=1}
+  const bo=st.getElementsByTagName('w:basedOn')[0];o.base=bo?bo.getAttribute('w:val'):'';raw[st.getAttribute('w:styleId')]=o}
+ const res=(id,n)=>{const o=raw[id];if(!o||n>5)return{};return{...(o.base?res(o.base,n+1):{}),...o}};
+ for(const id in raw)STY[id]=res(id,0)}
+function runInfo(r){const p=r.getElementsByTagName('w:rPr')[0];let u=0,h=0,b=0,z=0,sp=0,it=0,em=0;
+ if(p){for(const e of p.children){const n=e.nodeName,v=e.getAttribute('w:val')||'';
+  if(n==='w:u'&&v!=='none')u=1;else if(n==='w:highlight'&&v!=='none')h=1;else if(n==='w:b'&&v!=='0')b=1;
+  else if(n==='w:sz')z=+v;else if(n==='w:spacing')sp=+v;else if(n==='w:i'&&v!=='0')it=1;else if(n==='w:rStyle'){if(/emphasis/i.test(v))em=1;if(/underline|emphasis|read/i.test(v))u=1;if(/emphasis|bold|cite|strong/i.test(v))b=1}}}
+ const rs=p&&p.getElementsByTagName('w:rStyle')[0],sd=rs?STY[rs.getAttribute('w:val')]:null;
+ if(sd){if(sd.b)b=1;if(sd.u)u=1;if(sd.it)it=1;if(sd.em)em=1;if(!z&&sd.z)z=sd.z;if(!sp&&sd.sp)sp=sd.sp}
+ let t='';for(const e of r.children){if(e.nodeName==='w:t')t+=e.textContent;else if(e.nodeName==='w:tab')t+=' '}
+ return{t,u,h,b,z,sp,it,em}}
+function parsePara(p){const st=p.getElementsByTagName('w:pStyle')[0];const sv=st?st.getAttribute('w:val'):'';
+ let lvl=0;const m=/^Heading\s?(\d)$/i.exec(sv);if(m)lvl=+m[1];else if(/^tag$/i.test(sv))lvl=4;
+ else{const o=p.getElementsByTagName('w:outlineLvl')[0];if(o)lvl=+o.getAttribute('w:val')+1}
+ const runs=[...p.getElementsByTagName('w:r')].map(runInfo).filter(r=>r.t);
+ return{lvl,runs,text:runs.map(r=>r.t).join('').trim()}}
+function runsHTML(runs){return runs.map(r=>{let s=esc(r.t);const st=(r.z?`font-size:${r.z/2}pt;`:'')+(r.sp?`letter-spacing:${r.sp/20}pt;`:'')+(r.it?'font-style:italic;':'')+(r.em?'border:1px solid;':'');if(st)s=`<span style="${st}">${s}</span>`;if(r.h)s='<mark>'+s+'</mark>';if(r.u)s='<u>'+s+'</u>';if(r.b)s='<b>'+s+'</b>';return s}).join('')}
+function getYear(cite,plain){
+ const two=s=>{const n=+s;return n<=39?'20'+s:n>=80?'19'+s:''};
+ const head=cite.slice(0,90);let m;
+ const four=s=>{const r=/(^|\D)(19[5-9]\d|20[0-3]\d)(?!\d)/.exec(s);return r?r[2]:''};
+ if(m=four(head))return m;
+ m=/(^|[\s,(])2k(\d)?(?![A-Za-z\d])/i.exec(head);if(m)return '200'+(m[2]||'0');
+ m=/(^|[\s,])(\d)(?=\s*[(\[,;])/.exec(head.slice(0,45));if(m)return '200'+m[2];
+ m=/(^|[\s,(])(\d{2})-\d{1,2}(?!\d)/.exec(head);if(m&&(m=two(m[2])))return m;
+ m=/(^|[\s,(\[])[’'‘`]?(\d{2})(?=$|[\s,;:)\].])/.exec(head);if(m&&(m=two(m[2])))return m;
+ m=/(?:^|\D)(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})(?!\d)/.exec(cite);if(m)return m[3].length===4?m[3]:two(m[3]);
+ if(m=four(cite))return m;
+ m=/(^|[\s,(\[])[’'‘`](\d{2})(?!\d)/.exec(cite);if(m&&(m=two(m[2])))return m;
+ return four(plain.slice(0,300));
+}
+function mkCite(t){const m=/^(.{0,70}?)(\S+)((?:\s['\u2019\u2018]?|['\u2019\u2018])(?:19[5-9]\d|20[0-3]\d|2k\d?|\d{1,2})(?:-\d{1,2})?)(?=[\s,;(\[]|$)/.exec(t);
+ return m?esc(m[1])+'<b><span style="font-size:13pt">'+esc(m[2]+m[3])+'</span></b>'+esc(t.slice(m[0].length)):''}
+async function parseDocx(file){
+ const z=await JSZip.loadAsync(await file.arrayBuffer());const x=await z.file('word/document.xml').async('string');const sf=z.file('word/styles.xml');loadStyles(sf?await sf.async('string'):'');
+ const doc=new DOMParser().parseFromString(x,'application/xml');
+ const ps=[...doc.getElementsByTagName('w:p')].map(parsePara).filter(p=>p.text);
+ const lv=ps.map(p=>p.lvl).filter(Boolean);const tagLvl=lv.includes(4)?4:(lv.length?Math.max(...lv):0);
+ const out=[],ctx={};let cur=null;
+ const fin=()=>{if(cur&&cur.paras.length){const [c,...rest]=cur.paras;
+  const body=rest.filter(p=>p.runs.some(r=>r.u||r.h)||rest.length<4||true);
+  const cite=c.text,plain=rest.map(p=>p.text).join(' ');
+  const yr=getYear(cite,plain);
+  if(plain.length>40||cite.length>5)out.push({id:hash(cur.tag.toLowerCase()+cite.toLowerCase().slice(0,80)+plain.slice(0,120)),
+   tag:cur.tag,cite,citeHTML:runsHTML(c.runs),bodyHTML:rest.map(p=>'<p>'+runsHTML(p.runs)+'</p>').join(''),
+   plain,year:yr,ctx:cur.ctx,files:[file.name],seen:1})}cur=null};
+ for(const p of ps){
+  if(p.lvl&&p.lvl<tagLvl){fin();ctx[p.lvl]=p.text;for(let k=p.lvl+1;k<tagLvl;k++)delete ctx[k]}
+  else if(p.lvl&&p.lvl>=tagLvl&&tagLvl){fin();cur={tag:p.text,ctx:Object.keys(ctx).sort().map(k=>ctx[k]).join(' › '),paras:[]}}
+  else if(cur)cur.paras.push(p)}
+ fin();return out}
+
+async function ingest(files){
+ let added=0,dup=0,bad=0;const touched=[];
+ for(let i=0;i<files.length;i++){const f=files[i];$('st').textContent=`Reading ${i+1}/${files.length}: ${f.name}`;
+  try{const cs=await parseDocx(f);for(const c of cs){const e=CARDS.get(c.id);
+   if(e){e.seen++;if(!e.files.includes(f.name))e.files.push(f.name);dup++;touched.push(e)}else{CARDS.set(c.id,c);added++;touched.push(c)}}}
+  catch(e){bad++}await new Promise(r=>setTimeout(r));}
+ save(touched);fillYears();$('st').textContent=`Done: ${added} new cards, ${dup} duplicates merged${bad?`, ${bad} files unreadable`:''}.`;render()}
+
+// ---- search ----
+function fillYears(){const ys=[...new Set([...CARDS.values()].map(c=>c.year).filter(Boolean))].sort().reverse();const s=$('yr'),v=s.value;
+ s.innerHTML='<option value="">All years</option>'+ys.map(y=>`<option>${y}</option>`).join('')+'<option value="none">No year found</option>';s.value=v;
+ const fs=$('folder'),fv=fs.value,folders=[...new Set([...CARDS.values()].map(c=>c.ctx).filter(Boolean))].sort();
+ fs.innerHTML='<option value="">All argument folders</option>'+folders.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');fs.value=folders.includes(fv)?fv:'';
+ $('statCards').textContent=CARDS.size.toLocaleString();
+ $('statFiles').textContent=new Set([...CARDS.values()].flatMap(c=>c.files||[])).size.toLocaleString();
+ $('statFolders').textContent=folders.length.toLocaleString();$('statYears').textContent=ys.length.toLocaleString();
+ }
+function hi(s,ts){s=esc(s);ts.forEach(t=>{if(t.length>1)s=s.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?![^<]*>)','ig'),'<span class="q">$1</span>')});return s}
+function renderKeyword(){
+ const raw=$('q').value.trim().toLowerCase(),ts=raw.match(/"[^"]+"|\S+/g)?.map(t=>t.replace(/"/g,'')) ||[];
+ const yr=$('yr').value,sort=$('sort').value,folder=$('folder').value;let list=[];
+ for(const c of CARDS.values()){if(folder&&c.ctx!==folder)continue;if(yr==='none'){if(c.year)continue}else if(yr&&c.year!==yr)continue;let sc=0;const T=c.tag.toLowerCase(),C=c.cite.toLowerCase(),X=c.ctx.toLowerCase(),B=c.plain.toLowerCase();let ok=true;
+  for(const t of ts){let s=0;if(T.includes(t))s+=5;if(C.includes(t))s+=3;if(X.includes(t))s+=2;if(B.includes(t))s+=1;if(!s){ok=false;break}sc+=s}
+  if(ok)list.push([c,sc+Math.min(c.seen,10)*.1])}
+ if(sort==='seen')list.sort((a,b)=>b[0].seen-a[0].seen);else if(sort==='new')list.sort((a,b)=>(b[0].year||0)-(a[0].year||0));else list.sort((a,b)=>b[1]-a[1]);
+ $('n').textContent=`${list.length} of ${CARDS.size} cards`;$('noy').textContent=`No year (${[...CARDS.values()].filter(c=>!c.year).length})`;
+ VIEW=list.map(x=>x[0]);TS=ts;
+ if(!VIEW.some(c=>c.id===SEL))SEL=VIEW.length?VIEW[0].id:null;
+ drawSide();drawReader()}
+
+
+// ---- local semantic search (opt-in; keyword search remains the fallback) ----
+let semanticReady=false, semanticRenderToken=0;
+async function renderSemantic(raw){
+ const token=++semanticRenderToken;
+ const q=raw.trim();
+ if(!q){renderKeyword();return}
+ const button=$('semanticBtn');
+ $('n').textContent='Searching by meaning…';
+ try{
+  const ranked=await window.rettaSemantic.search(q,[...CARDS.values()],msg=>{$('st').textContent=msg});
+  if(token!==semanticRenderToken)return;
+  const byId=new Map(ranked.map(x=>[String(x.id),x.score]));
+  const yr=$('yr').value,sort=$('sort').value,folder=$('folder').value;
+  const ts=q.toLowerCase().match(/"[^"]+"|\S+/g)?.map(t=>t.replace(/"/g,''))||[];
+  const list=[];
+  for(const c of CARDS.values()){
+   if(folder&&c.ctx!==folder)continue;
+   if(yr==='none'){if(c.year)continue}else if(yr&&c.year!==yr)continue;
+   const sim=byId.get(String(c.id));
+   if(typeof sim!=='number')continue;
+   const T=(c.tag||'').toLowerCase(),C=(c.cite||'').toLowerCase(),X=(c.ctx||'').toLowerCase(),B=(c.plain||'').toLowerCase();
+   let lexical=0;
+   for(const t of ts){if(T.includes(t))lexical+=5;else if(C.includes(t))lexical+=3;else if(X.includes(t))lexical+=2;else if(B.includes(t))lexical+=1}
+   list.push([c,sim*10+Math.min(lexical,12)*0.12]);
+  }
+  if(sort==='seen')list.sort((a,b)=>(b[0].seen||0)-(a[0].seen||0));
+  else if(sort==='new')list.sort((a,b)=>(b[0].year||0)-(a[0].year||0));
+  else list.sort((a,b)=>b[1]-a[1]);
+  $('n').textContent=`${list.length} relevant cards · semantic results (top matches)`;
+  $('noy').textContent=`No year (${[...CARDS.values()].filter(c=>!c.year).length})`;
+  VIEW=list.map(x=>x[0]);TS=ts;
+  if(!VIEW.some(c=>c.id===SEL))SEL=VIEW.length?VIEW[0].id:null;
+  drawSide();drawReader();
+ }catch(err){
+  console.warn('Semantic search failed; using keyword search.',err);
+  $('st').textContent='Semantic search unavailable. Using regular keyword search instead.';
+  semanticReady=false;
+  if(button){button.textContent='Enable semantic search';button.disabled=false}
+  renderKeyword();
+ }
+}
+function render(){
+ const raw=$('q').value.trim();
+ if(semanticReady&&raw){renderSemantic(raw);return}
+ renderKeyword();
+}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="cp"]');if(!b)return;
+ const c=CARDS.get(b.closest('.card').dataset.id);const html=hakuHTML(c);
+ const bp=new DOMParser().parseFromString('<body>'+c.bodyHTML+'</body>','text/html').body.querySelectorAll('p');const txt=[c.tag,c.cite,...[...bp].map(x=>x.textContent)].join('\n');
+ let ok=false;
+ try{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();
+  const h=ev=>{ev.preventDefault();ev.clipboardData.setData('text/html',html);ev.clipboardData.setData('text/plain',txt)};
+  document.addEventListener('copy',h,{once:true});ok=document.execCommand('copy');document.removeEventListener('copy',h);ta.remove()}catch(x){}
+ if(!ok){try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})])}catch(x){try{await navigator.clipboard.writeText(txt)}catch(y){}}}
+ b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy card',1200)});
+let VIEW=[],TS=[],SEL=null,MK='#ffff00';
+function drawSide(){const v=VIEW.slice(0,300);
+ $('side').innerHTML=v.length?v.map(c=>`<div class="it${c.id===SEL?' on':''}" data-id="${c.id}"><b>${hi(c.tag,TS)}</b><span>${esc(c.cite.slice(0,48))}${c.year?' · '+c.year:''}</span></div>`).join('')+(VIEW.length>300?'<div class="empty">Showing first 300. Refine your search.</div>':''):'<div class="empty">Nothing here</div>'}
+function drawReader(){const c=CARDS.get(SEL),i=VIEW.findIndex(x=>x.id===SEL);
+ if(!c){$('res').innerHTML=`<div class="empty">${CARDS.size?'No cards match.':'No cards are currently available in the team library.'}</div>`;return}
+ $('res').innerHTML=`<div class="card" data-id="${c.id}"><div class="top"><button class="pri" data-a="cp">Copy card</button><button data-a="prev">\u2190 Prev</button><button data-a="next">Next \u2192</button><span class="sp">${i+1} of ${VIEW.length}</span></div><div class="tag">${hi(c.tag,TS)}</div><div class="cite">${c.citeHTML}</div><div class="body">${c.bodyHTML}</div>
+ <div class="meta"><span class="badge">seen \u00d7${c.seen}</span>${c.year?`<span>${c.year}</span>`:''}<span>${esc(c.ctx||'')}</span><span title="${esc(c.files.join(', '))}">${esc(c.files[0])}${c.files.length>1?` +${c.files.length-1}`:''}</span></div></div>`}
+function pick(id){SEL=id;drawSide();drawReader();const e=$('side').querySelector('.on');if(e)e.scrollIntoView({block:'nearest'})}
+function step(d){const i=VIEW.findIndex(x=>x.id===SEL),n=VIEW[i+d];if(n)pick(n.id)}
+$('side').onclick=e=>{const t=e.target.closest('.it');if(t)pick(t.dataset.id)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.dataset.a==='prev')step(-1);if(b&&b.dataset.a==='next')step(1)});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='ArrowDown'||e.key==='ArrowRight'||e.key==='j'){e.preventDefault();step(1)}
+ if(e.key==='ArrowUp'||e.key==='ArrowLeft'||e.key==='k'){e.preventDefault();step(-1)}});
+function setMK(c){MK=c;document.documentElement.style.setProperty('--mk',c);document.querySelectorAll('#sw i').forEach(x=>x.classList.toggle('on',x.dataset.c===c));try{localStorage.setItem('mk',c)}catch(e){}}
+$('sw').onclick=e=>{const t=e.target.closest('i');if(t)setMK(t.dataset.c)};
+let sv=null;try{sv=localStorage.getItem('mk')}catch(e){}
+setMK(['#ffff00','#00ffff','#00ff00'].includes(sv)?sv:'#ffff00');
+function hakuHTML(c){
+ const col={'#ffff00':['yellow','#FF0'],'#00ffff':['cyan','#0FF'],'#00ff00':['lime','#0F0']}[MK]||['yellow','#FF0'];
+ const conv=(html,dsz)=>{let out='';
+  const walk=(n,st)=>{
+   if(n.nodeType===3){const t=n.nodeValue;if(!t)return;
+    const z=(st.z||dsz).toFixed(2)+'pt',base=`font-family:Calibri;font-weight:${st.b?700:400};font-style:${st.i?'italic':'normal'};font-size:${z}`;
+    let x=st.u?`<span style="${base}"><u style="${base}">${esc(t)}</u></span>`:`<span style="${base}${st.b&&(st.z||0)>=13?';line-height:108%':''}">${esc(t)}</span>`;
+    if(st.m)x=`<span style="font-family:Calibri;font-weight:400;font-style:normal;background:${col[0]};mso-highlight:${col[0]};background-color:${col[1]};color:#1b1b1c;font-size:${z};line-height:118%;padding-top:0.042em;padding-bottom:0.055em;padding-left:0.077em;padding-right:0.077em;border-radius:0.16em;box-decoration-break:clone;-webkit-box-decoration-break:clone">${x}</span>`;
+    out+=x;return}
+   if(n.nodeType!==1)return;
+   const e={...st},g=n.tagName;
+   if(g==='B'||g==='STRONG')e.b=1;if(g==='U')e.u=1;if(g==='MARK')e.m=1;if(g==='I'||g==='EM')e.i=1;
+   if(n.style&&n.style.fontSize)e.z=parseFloat(n.style.fontSize);
+   if(n.style&&n.style.fontStyle==='italic')e.i=1;
+   n.childNodes.forEach(k=>walk(k,e))};
+  new DOMParser().parseFromString('<body>'+html+'</body>','text/html').body.childNodes.forEach(k=>walk(k,{}));return out};
+ const body=[...new DOMParser().parseFromString('<body>'+c.bodyHTML+'</body>','text/html').body.querySelectorAll('p')]
+  .map(p=>`<p style="font-family:Calibri;font-size:8.00pt;font-weight:400;line-height:118%;margin:0 0 3px 0">${conv(p.innerHTML,11)}</p>`).join('');
+ return `<meta charset='utf-8'><html><head></head><body><div style="font-family:Calibri"><h4 style="margin:0 0 2px 0;font-family:Calibri;font-size:13.00pt;font-weight:700;line-height:108%;"><span style="font-family:Calibri;font-size:13.00pt;font-weight:700">${esc(c.tag)}</span></h4><p style="font-family:Calibri;font-size:11.00pt;font-weight:400;line-height:110%;margin:0 0 3px 0;">${conv(c.citeHTML,11)}</p>${body}</div></body></html>`}
+$('syncNow').onclick=syncRemoteCards;
+$('semanticBtn').onclick=async()=>{
+ const b=$('semanticBtn');
+ if(semanticReady){semanticReady=false;b.textContent='Enable semantic search';$('st').textContent='Semantic search off. Regular keyword search is active.';renderKeyword();return}
+ b.disabled=true;b.textContent='Starting AI search…';
+ try{
+  await window.rettaSemantic.prepare([...CARDS.values()],msg=>{$('st').textContent=msg});
+  semanticReady=true;b.disabled=false;b.textContent='Semantic search on';
+  $('st').textContent='Semantic search is ready. It compares your query with separate evidence passages and related debate concepts.';
+  render();
+ }catch(err){
+  console.error(err);b.disabled=false;b.textContent='Enable semantic search';
+  $('st').textContent='Could not start semantic search. Regular keyword search is still available.';
+ }
+};
+let tm;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(render,120)};$('yr').onchange=$('sort').onchange=$('folder').onchange=render;
+$('noy').onclick=()=>{$('yr').value='none';render()};
+if(location.hash==='#admin')$('clr').hidden=false;
+let arm=0;$('clr').onclick=()=>{const b=$('clr');if(!arm){arm=1;b.textContent='Click again to delete all';setTimeout(()=>{arm=0;b.textContent='Clear library'},4000);return}arm=0;b.textContent='Clear library';CARDS.clear();try{db&&db.transaction('c','readwrite').objectStore('c').clear()}catch(e){}fillYears();render()};
+// Portable library backup: export/import keeps cards and their original formatting.
+$('export').onclick=()=>{
+ const payload={format:'retta-vault-library',version:1,exportedAt:new Date().toISOString(),cards:[...CARDS.values()]};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='rettavault-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+ $('st').textContent=`Exported ${CARDS.size} cards.`;
+};
+(async()=>{
+  db=await openDB();
+  await loadAll();
+  fillYears();
+  render();
+  $('st').textContent=`Loaded ${CARDS.size.toLocaleString()} saved cards. Click Sync now for updates.`;
+})();
+</script>
+
+<script type="module">
+const MODEL_ID='Xenova/all-MiniLM-L6-v2';
+const INDEX_VERSION='passages-v2';
+let extractorPromise=null, vectorDbPromise=null, extractor=null;
+
+function openVectorDB(){
+ if(vectorDbPromise)return vectorDbPromise;
+ vectorDbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('rettavault-semantic-v1',1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('vectors'))req.result.createObjectStore('vectors',{keyPath:'id'})};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Could not open semantic storage'));
+ });
+ return vectorDbPromise;
+}
+function makePassages(c){
+ const meta=[c.tag||'',c.cite||'',c.ctx||''].filter(Boolean).join('. ').slice(0,1200);
+ const body=String(c.plain||'').replace(/\s+/g,' ').trim();
+ const words=body.split(' ').filter(Boolean), chunks=[];
+ // Short overlapping passages keep individual claims from being buried in long cards.
+ const size=145,overlap=28,step=size-overlap;
+ for(let i=0;i<words.length;i+=step){
+  const part=words.slice(i,i+size).join(' ');
+  if(part)chunks.push(part);
+  if(i+size>=words.length)break;
+ }
+ const parts=[];
+ if(meta)parts.push({kind:'meta',text:meta});
+ chunks.slice(0,14).forEach((text,i)=>parts.push({kind:'body',text}));
+ if(!parts.length)parts.push({kind:'meta',text:String(c.tag||'')});
+ return parts;
+}
+function signature(s){
+ let h=2166136261;
+ for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+ return (h>>>0).toString(36);
+}
+function statusText(p){
+ if(!p)return 'Loading the local AI model…';
+ if(p.status==='progress'&&Number.isFinite(p.progress))return `Downloading AI model… ${Math.round(p.progress)}%`;
+ if(p.status==='download')return 'Downloading AI model files…';
+ if(p.status==='ready')return 'AI model loaded. Preparing card search…';
+ if(p.file)return `Loading AI model: ${p.file}`;
+ return 'Loading the local AI model…';
+}
+async function getExtractor(status){
+ if(extractor)return extractor;
+ if(!extractorPromise){
+  extractorPromise=(async()=>{
+   status('Loading free AI model in your browser…');
+   const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+   env.useBrowserCache=true;
+   const pipe=await pipeline('feature-extraction',MODEL_ID,{progress_callback:p=>status(statusText(p))});
+   extractor=pipe;
+   return pipe;
+  })().catch(e=>{extractorPromise=null;throw e});
+ }
+ return extractorPromise;
+}
+async function getAllVectors(db){
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction('vectors','readonly').objectStore('vectors').getAll();
+  req.onsuccess=()=>resolve(req.result||[]);
+  req.onerror=()=>reject(req.error||new Error('Could not read saved embeddings'));
+ });
+}
+async function saveVectors(db,items){
+ if(!items.length)return;
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('vectors','readwrite'),store=tx.objectStore('vectors');
+  for(const item of items)store.put(item);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save embeddings'));
+ });
+}
+async function ensureIndexed(cards,status){
+ const db=await openVectorDB(),old=await getAllVectors(db),byId=new Map(old.map(x=>[String(x.id),x]));
+ const missing=cards.map(c=>({card:c,parts:makePassages(c)})).filter(x=>{
+  const sig=signature(x.parts.map(p=>p.kind+':'+p.text).join('\n')),v=byId.get(String(x.card.id));
+  return !v||v.sig!==sig||v.model!==MODEL_ID||v.index!==INDEX_VERSION;
+ });
+ if(!missing.length){status(`AI model ready · ${cards.length.toLocaleString()} cards indexed by passage.`);return byId}
+ const jobs=[];
+ for(const item of missing){
+  const sig=signature(item.parts.map(p=>p.kind+':'+p.text).join('\n'));
+  item.parts.forEach(p=>jobs.push({id:String(item.card.id),sig,kind:p.kind,text:p.text}));
+ }
+ const batchSize=24,partsByCard=new Map();
+ for(let i=0;i<jobs.length;i+=batchSize){
+  const batch=jobs.slice(i,i+batchSize);
+  const output=await extractor(batch.map(x=>x.text),{pooling:'mean',normalize:true});
+  const vectors=output.tolist();
+  batch.forEach((job,j)=>{
+   if(!partsByCard.has(job.id))partsByCard.set(job.id,{id:job.id,sig:job.sig,model:MODEL_ID,index:INDEX_VERSION,parts:[]});
+   partsByCard.get(job.id).parts.push({kind:job.kind,vec:Array.from(vectors[j])});
+  });
+  status(`Indexing evidence passages · ${Math.min(i+batch.length,jobs.length).toLocaleString()} of ${jobs.length.toLocaleString()}`);
+  await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ const records=[...partsByCard.values()];
+ await saveVectors(db,records);
+ records.forEach(r=>byId.set(r.id,r));
+ status(`Semantic index ready · ${cards.length.toLocaleString()} cards, separated into evidence passages.`);
+ return byId;
+}
+async function prepare(cards,status=()=>{}){
+ await getExtractor(status);
+ await ensureIndexed(cards,status);
+}
+function expandArgumentQuery(query){
+ const q=query.toLowerCase(),extra=[];
+ const add=(s)=>{if(!extra.includes(s))extra.push(s)};
+ if(/single.?payer|national health insurance|universal health care|universal healthcare/.test(q)){
+  add('government financed health insurance and public payment rates');
+  add('national insurance system changes to hospital reimbursement');
+ }
+ if(/rural hospital|rural health|small hospital/.test(q)){
+  add('small community hospitals with low patient volume and thin operating margins');
+  add('rural hospital financial stability closures and reductions in services');
+  add('critical access hospitals low patient volume high fixed costs and limited local healthcare access');
+ }
+ if(/reimburse|payment rate|medicare rate|medicaid rate|pay hospitals/.test(q)){
+  add('lower government payments to hospitals reduce revenue and operating margins');
+  add('hospital costs exceed reimbursement leading to financial losses');
+  add('Medicare Medicaid and government payment formulas may pay less than the cost of providing care');
+ }
+ if(/wait time|waiting list|delay.*care|access to care|ration/.test(q)){
+  add('longer queues and delayed treatment because provider capacity is limited');
+  add('shortages of doctors hospital beds and appointment availability');
+ }
+ if(/hospital clos|shut down|financial distress|operating margin/.test(q)){
+  add('hospital insolvency service line cuts and closure risk');
+ }
+ if(/administrative cost|overhead|billing cost/.test(q)){
+  add('simplified insurance administration reduces billing and paperwork expenses');
+ }
+ if(/innovation|research and development|pharma|drug develop/.test(q)){
+  add('medical research incentives pharmaceutical investment and new drug development');
+ }
+ return extra.slice(0,4);
+}
+function dot(a,b){
+ let score=0;for(let i=0;i<a.length;i++)score+=a[i]*b[i];return score;
+}
+async function search(query,cards,status=()=>{}){
+ await getExtractor(status);
+ const vectors=await ensureIndexed(cards,status);
+ const expanded=expandArgumentQuery(query);
+ const queryTexts=[query,...expanded];
+ const qout=await extractor(queryTexts,{pooling:'mean',normalize:true});
+ const qvecs=qout.tolist(),valid=new Set(cards.map(c=>String(c.id))),results=[];
+ for(const [id,item] of vectors){
+  if(!valid.has(id)||!item.parts||!item.parts.length)continue;
+  let primary=-1,secondary=-1;
+  for(const part of item.parts){
+   const score=dot(qvecs[0],part.vec)*(part.kind==='meta'?1.035:1);
+   if(score>primary)primary=score;
+   for(let qi=1;qi<qvecs.length;qi++){
+    const ex=dot(qvecs[qi],part.vec)*(part.kind==='meta'?1.035:1);
+    if(ex>secondary)secondary=ex;
+   }
+  }
+  const score=expanded.length?primary*0.84+Math.max(0,secondary)*0.16:primary;
+  results.push({id,score,primary});
+ }
+ results.sort((a,b)=>b.score-a.score);
+ // Return a focused shortlist instead of showing the entire library with tiny score differences.
+ const best=results[0]?.score??0;
+ const floor=Math.min(best,Math.max(0.16,best-0.19));
+ return results.filter((x,i)=>i<100&&x.score>=floor);
+}
+window.rettaSemantic={prepare,search};
+</script>
+
+<footer style="text-align:center; padding:24px; color:#888; font-size:13px;">
+  RettaVault · Made by Sahibjot
+</footer>
+</body>
+</html>
