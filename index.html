@@ -84,36 +84,79 @@ function parseCSV(text){
 async function syncRemoteCards(){
  const b=$('syncNow'),old=b?b.textContent:'';
  if(b){b.disabled=true;b.textContent='Syncing…'}
- $('st').textContent='Loading cards from the team index…';
+ $('st').textContent='Streaming cards from the team index…';
  try{
   const response=await fetch(CSV_URL,{cache:'no-store'});
   if(!response.ok)throw new Error('Google Sheets returned HTTP '+response.status);
-  const rows=parseCSV(await response.text());
-  if(rows.length<2)throw new Error('The published Cards tab appears empty or has no card rows.');
+  if(!response.body||!response.body.getReader)throw new Error('This browser cannot stream the team index. Please update your browser.');
+  const reader=response.body.getReader(),decoder=new TextDecoder();
   const remote=new Map();
-  for(let i=1;i<rows.length;i++){
-   const cells=rows[i];
-   if(!cells.length)continue;
+  let row=[],cell='',quoted=false,quotePending=false,skipLF=false,headerSeen=false,rowsRead=0,badRows=0;
+  const handleRow=cells=>{
+   if(!headerSeen){headerSeen=true;return;}
+   if(!cells.length)return;
    const raw=cells.slice(1).join('');
-   if(!raw)continue;
+   if(!raw)return;
    try{
     const c=JSON.parse(raw);
-    if(!c||!c.id||!c.tag||!c.cite)continue;
+    if(!c||!c.id||!c.tag||!c.cite){badRows++;return;}
     c.files=Array.isArray(c.files)?c.files:[];
     c.seen=Number(c.seen)||1;
     c.ctx=c.ctx||'';c.plain=c.plain||'';c.year=c.year||getYear(c.cite,c.plain);
     c.citeHTML=c.citeHTML||esc(c.cite);c.bodyHTML=c.bodyHTML||'<p>'+esc(c.plain)+'</p>';
     remote.set(String(c.id),c);
-   }catch(parseErr){console.warn('Skipping unreadable card row',i+1,parseErr)}
+   }catch(parseErr){badRows++;}
+  };
+  const consume=chunk=>{
+   for(let i=0;i<chunk.length;i++){
+    const ch=chunk[i];
+    if(skipLF){skipLF=false;if(ch==='\n')continue;}
+    if(quotePending){quotePending=false;if(ch==='"'){cell+='"';continue;}quoted=false;}
+    if(quoted){if(ch==='"')quotePending=true;else cell+=ch;continue;}
+    if(ch==='"'){quoted=true;continue;}
+    if(ch===','){row.push(cell);cell='';continue;}
+    if(ch==='\n'||ch==='\r'){row.push(cell);cell='';handleRow(row);row=[];rowsRead++;if(ch==='\r')skipLF=true;continue;}
+    cell+=ch;
+   }
+  };
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   consume(decoder.decode(value,{stream:true}));
+   $('st').textContent=`Reading team library… ${remote.size.toLocaleString()} cards processed`;
+   await new Promise(resolve=>setTimeout(resolve,0));
   }
-  if(!remote.size)throw new Error('No valid cards were found. Check that the published tab is the Cards tab and contains the card JSON columns.');
-  CARDS=remote;
-  if(db){try{const tx=db.transaction('c','readwrite'),store=tx.objectStore('c');store.clear();for(const c of CARDS.values())store.put(c)}catch(cacheErr){console.warn('Could not refresh local cache',cacheErr)}}
-  fillYears();render();
-  $('st').textContent=`Connected · ${CARDS.size.toLocaleString()} cards loaded from the team library.`;
+  consume(decoder.decode());
+  if(quotePending){quotePending=false;quoted=false;}
+  if(cell!==''||row.length){row.push(cell);handleRow(row);rowsRead++;}
+  if(!headerSeen||!remote.size)throw new Error('No valid cards were found. Check that the published tab is the Cards tab and contains the card JSON columns.');
+  CARDS=remote;fillYears();render();
+  $('st').textContent=`Updating local cache… ${CARDS.size.toLocaleString()} cards`;
+  if(db){
+   const cards=[...CARDS.values()],batchSize=400;
+   for(let i=0;i<cards.length;i+=batchSize){
+    await new Promise((resolve,reject)=>{
+     let tx;
+     try{tx=db.transaction('c','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Cache write failed'));tx.onabort=()=>reject(tx.error||new Error('Cache write aborted'));const store=tx.objectStore('c');for(const c of cards.slice(i,i+batchSize))store.put(c);}
+     catch(err){reject(err);}
+    });
+    if(i%4000===0){$('st').textContent=`Saving local cache… ${Math.min(i+batchSize,cards.length).toLocaleString()} / ${cards.length.toLocaleString()}`;await new Promise(resolve=>setTimeout(resolve,0));}
+   }
+   const keys=await new Promise((resolve,reject)=>{const tx=db.transaction('c','readonly'),req=tx.objectStore('c').getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+   const stale=keys.filter(id=>!CARDS.has(String(id)));
+   for(let i=0;i<stale.length;i+=batchSize){
+    await new Promise((resolve,reject)=>{
+     let tx;
+     try{tx=db.transaction('c','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Cache cleanup failed'));tx.onabort=()=>reject(tx.error||new Error('Cache cleanup aborted'));const store=tx.objectStore('c');for(const id of stale.slice(i,i+batchSize))store.delete(id);}
+     catch(err){reject(err);}
+    });
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+  }
+  $('st').textContent=`Connected · ${CARDS.size.toLocaleString()} cards loaded from the team library.${badRows?` Skipped ${badRows.toLocaleString()} unreadable rows.`:''}`;
  }catch(err){
   console.error(err);
-  $('st').textContent='Could not load the live team library: '+err.message+(CARDS.size?` Showing ${CARDS.size} cached cards for now.`:'');
+  $('st').textContent='Could not load the live team library: '+err.message+(CARDS.size?` Showing ${CARDS.size} cards currently loaded.`:'');
   fillYears();render();
  }finally{if(b){b.disabled=false;b.textContent=old||'Sync now'}}
 }
